@@ -1,0 +1,23 @@
+# .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+TestResults/
+
+# SQLite local databases
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets & local overrides
+.env
+.env.*
+appsettings.*.local.json
+secrets.json
+
+# OS
+Thumbs.db
+.DS_Store
