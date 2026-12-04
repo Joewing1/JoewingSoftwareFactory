@@ -2,12 +2,9 @@
 
 ## Immediat (Fita 1 — MVP)
 
-1. **`US-04` — Agents, connector base Ollama i Dashboard:**
-   - Estructura inicial `AgentDefinition` i assignació d'agents a tasques.
-   - Interfície `ILocalModelClient` i client HTTP per a Ollama (comprovació passiva de disponibilitat a `localhost:11434`).
-   - Visibilitat d'agents i estat del proveïdor local al Dashboard.
-2. **`US-05` — Revisió final i documentació de Fita 1:**
-   - Verificació completa i actualització de `README.md` i `CURRENT-STATE.md`.
+1. **`US-05` — Revisió final i documentació de Fita 1:**
+   - Verificació completa (compilació, tests i arrencada local).
+   - Actualització final de `README.md`, `CURRENT-STATE.md` i `HANDOFF.md` per deixar la Fita 1 tancada.
 
 ## Pendent de l'usuari
 

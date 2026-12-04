@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VirtualSoftwareCompany.App.Components;
 using VirtualSoftwareCompany.App.Persistence;
+using VirtualSoftwareCompany.App.Providers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,8 @@ builder.Services.AddDbContextFactory<AppDbContext>(options =>
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<ActivityLogService>();
+builder.Services.AddScoped<AgentService>();
+builder.Services.AddHttpClient<ILocalModelClient, OllamaLocalModelClient>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -25,6 +28,9 @@ await using (var scope = app.Services.CreateAsyncScope())
     var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>();
     await using var db = await dbFactory.CreateDbContextAsync();
     await db.Database.EnsureCreatedAsync();
+
+    var agentService = scope.ServiceProvider.GetRequiredService<AgentService>();
+    await agentService.EnsureSeedDataAsync();
 }
 
 // Configure the HTTP request pipeline.

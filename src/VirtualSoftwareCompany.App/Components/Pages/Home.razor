@@ -3,6 +3,8 @@
 @inject ProjectService ProjectService
 @inject TaskService TaskService
 @inject ActivityLogService ActivityLogService
+@inject AgentService AgentService
+@inject ILocalModelClient LocalModelClient
 
 <PageTitle>Dashboard — Virtual Software Company</PageTitle>
 
@@ -12,7 +14,10 @@
             <h1 class="h3 mb-1">Virtual Software Company Platform</h1>
             <p class="text-muted mb-0">Panell inicial de control local (MVP — Fita 1)</p>
         </div>
-        <a class="btn btn-primary" href="/projects">Gestionar projectes i tasques</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="/agents">Agents i IA</a>
+            <a class="btn btn-primary" href="/projects">Gestionar projectes i tasques</a>
+        </div>
     </div>
 
     <div class="row g-3 mb-4">
@@ -27,24 +32,35 @@
         <div class="col-md-3">
             <div class="card">
                 <div class="card-body">
-                    <div class="text-muted small">Projectes actius</div>
-                    <div class="fs-2 fw-bold">@projects.Count(p => p.Status == ProjectStatus.Active)</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card">
-                <div class="card-body">
-                    <div class="text-muted small">Tasques totals</div>
-                    <div class="fs-2 fw-bold">@tasks.Count</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card">
-                <div class="card-body">
                     <div class="text-muted small">Tasques pendents / en curs</div>
                     <div class="fs-2 fw-bold">@tasks.Count(t => t.Status is ProjectTaskStatus.Pending or ProjectTaskStatus.InProgress)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Agents actius</div>
+                    <div class="fs-2 fw-bold">@agents.Count(a => a.IsEnabled)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Ollama local</div>
+                    @if (ollamaStatus is null)
+                    {
+                        <div class="fs-6 text-muted mt-2">Comprovant...</div>
+                    }
+                    else if (ollamaStatus.IsAvailable)
+                    {
+                        <div class="fs-5 fw-bold text-success mt-1">Connectat (@ollamaStatus.AvailableModels.Count models)</div>
+                    }
+                    else
+                    {
+                        <div class="fs-5 fw-bold text-warning mt-1">No detectat</div>
+                    }
                 </div>
             </div>
         </div>
@@ -125,11 +141,15 @@
     private IReadOnlyList<Project> projects = [];
     private IReadOnlyList<ProjectTask> tasks = [];
     private IReadOnlyList<ActivityLogEntry> recentActivity = [];
+    private IReadOnlyList<AgentDefinition> agents = [];
+    private LocalModelProviderStatus? ollamaStatus;
 
     protected override async Task OnInitializedAsync()
     {
         projects = await ProjectService.GetAllAsync();
         tasks = await TaskService.GetAllAsync();
         recentActivity = await ActivityLogService.GetRecentAsync(10);
+        agents = await AgentService.GetAllAsync();
+        ollamaStatus = await LocalModelClient.CheckStatusAsync();
     }
 }

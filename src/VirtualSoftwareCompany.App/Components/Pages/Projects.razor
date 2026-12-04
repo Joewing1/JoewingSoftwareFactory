@@ -4,6 +4,7 @@
 @inject ProjectService ProjectService
 @inject TaskService TaskService
 @inject ActivityLogService ActivityLogService
+@inject AgentService AgentService
 
 <PageTitle>Projectes — Virtual Software Company</PageTitle>
 
@@ -159,14 +160,25 @@
                                                     <div class="text-muted small">@task.Description</div>
                                                 }
                                             </div>
-                                            <select class="form-select form-select-sm w-auto"
-                                                    value="@task.Status"
-                                                    @onchange="e => OnTaskStatusChangedAsync(task.Id, e)">
-                                                @foreach (var status in Enum.GetValues<ProjectTaskStatus>())
-                                                {
-                                                    <option value="@status">@status</option>
-                                                }
-                                            </select>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <select class="form-select form-select-sm w-auto"
+                                                        value="@(task.AssignedAgent ?? "")"
+                                                        @onchange="e => OnTaskAgentChangedAsync(task.Id, e)">
+                                                    <option value="">Sense agent</option>
+                                                    @foreach (var agent in activeAgents)
+                                                    {
+                                                        <option value="@agent.Name">@agent.Name</option>
+                                                    }
+                                                </select>
+                                                <select class="form-select form-select-sm w-auto"
+                                                        value="@task.Status"
+                                                        @onchange="e => OnTaskStatusChangedAsync(task.Id, e)">
+                                                    @foreach (var status in Enum.GetValues<ProjectTaskStatus>())
+                                                    {
+                                                        <option value="@status">@status</option>
+                                                    }
+                                                </select>
+                                            </div>
                                         </div>
                                     </div>
                                 }
@@ -205,6 +217,7 @@
     private IReadOnlyList<Project> projects = [];
     private IReadOnlyList<ProjectTask> projectTasks = [];
     private IReadOnlyList<ActivityLogEntry> projectActivity = [];
+    private IReadOnlyList<AgentDefinition> activeAgents = [];
     private Project? selectedProject;
     private CreateProjectForm projectForm = new();
     private CreateTaskForm taskForm = new();
@@ -214,6 +227,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        activeAgents = (await AgentService.GetAllAsync()).Where(a => a.IsEnabled).ToList();
         await LoadProjectsAsync();
     }
 
@@ -321,6 +335,12 @@
             await TaskService.UpdateStatusAsync(taskId, newStatus);
             await LoadSelectedProjectDetailsAsync();
         }
+    }
+
+    private async Task OnTaskAgentChangedAsync(Guid taskId, ChangeEventArgs args)
+    {
+        await TaskService.AssignAgentAsync(taskId, args.Value?.ToString());
+        await LoadSelectedProjectDetailsAsync();
     }
 
     private sealed class CreateProjectForm

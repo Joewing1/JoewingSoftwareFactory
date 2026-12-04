@@ -11,6 +11,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     public DbSet<ActivityLogEntry> ActivityLogEntries => Set<ActivityLogEntry>();
+    public DbSet<AgentDefinition> Agents => Set<AgentDefinition>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,6 +50,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(a => a.Actor).IsRequired().HasMaxLength(100);
             entity.HasIndex(a => a.TimestampUtc);
             entity.HasIndex(a => a.ProjectId);
+        });
+
+        modelBuilder.Entity<AgentDefinition>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Name).IsRequired().HasMaxLength(100);
+            entity.Property(a => a.Role).IsRequired().HasMaxLength(120);
+            entity.Property(a => a.Description).HasMaxLength(500);
+            entity.Property(a => a.PreferredModel).HasMaxLength(100);
+            entity.HasIndex(a => a.Name).IsUnique();
         });
     }
 }

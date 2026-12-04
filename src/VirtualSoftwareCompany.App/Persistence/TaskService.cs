@@ -94,4 +94,32 @@ public sealed class TaskService(IDbContextFactory<AppDbContext> dbFactory)
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<bool> AssignAgentAsync(Guid taskId, string? agentName, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        var task = await db.ProjectTasks.FirstOrDefaultAsync(t => t.Id == taskId, cancellationToken);
+        if (task is null)
+        {
+            return false;
+        }
+
+        var normalized = string.IsNullOrWhiteSpace(agentName) ? null : agentName.Trim();
+        task.AssignedAgent = normalized;
+        task.UpdatedAtUtc = DateTime.UtcNow;
+
+        db.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            ProjectId = task.ProjectId,
+            ProjectTaskId = task.Id,
+            EventType = "TaskAgentAssigned",
+            Message = normalized is null
+                ? $"Tasca \"{task.Title}\": agent desassignat."
+                : $"Tasca \"{task.Title}\" assignada a \"{normalized}\".",
+            TimestampUtc = task.UpdatedAtUtc
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 }

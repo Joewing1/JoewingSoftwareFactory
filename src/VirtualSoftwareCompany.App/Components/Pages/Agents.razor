@@ -1,0 +1,185 @@
+@page "/agents"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@inject AgentService AgentService
+@inject ILocalModelClient LocalModelClient
+
+<PageTitle>Agents i IA — Virtual Software Company</PageTitle>
+
+<div class="container-fluid py-3">
+    <h1 class="h3 mb-3">Agents i proveïdors locals</h1>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Estat d'Ollama (proveïdor local)</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CheckOllamaAsync" disabled="@isCheckingOllama">
+                @(isCheckingOllama ? "Comprovant..." : "Comprovar connexió")
+            </button>
+        </div>
+        <div class="card-body">
+            @if (ollamaStatus is null)
+            {
+                <p class="text-muted mb-0">Comprovant disponibilitat...</p>
+            }
+            else if (ollamaStatus.IsAvailable)
+            {
+                <div class="alert alert-success py-2 mb-2">
+                    <strong>Connectat</strong> a <code>@ollamaStatus.Endpoint</code> —
+                    Models disponibles: <strong>@ollamaStatus.AvailableModels.Count</strong>
+                </div>
+                @if (ollamaStatus.AvailableModels.Count > 0)
+                {
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var model in ollamaStatus.AvailableModels)
+                        {
+                            <span class="badge bg-primary">@model</span>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="alert alert-warning py-2 mb-0">
+                    <strong>No disponible</strong> a <code>@ollamaStatus.Endpoint</code>: @ollamaStatus.ErrorMessage
+                    <div class="small text-muted mt-1">
+                        L'aplicació funciona igualment en mode gestió. Quan instal·lis i arrenquis Ollama, podràs detectar els models automàticament.
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header fw-semibold">Registrar nou agent</div>
+                <div class="card-body">
+                    <EditForm Model="form" OnValidSubmit="CreateAgentAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger small" />
+
+                        <div class="mb-3">
+                            <label class="form-label">Nom *</label>
+                            <InputText class="form-control" @bind-Value="form.Name" placeholder="Ex: Database Specialist" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Rol *</label>
+                            <InputText class="form-control" @bind-Value="form.Role" placeholder="Ex: Schema & Migrations" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Model preferit (opcional)</label>
+                            <InputText class="form-control" @bind-Value="form.PreferredModel" placeholder="Ex: qwen2.5-coder" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descripció</label>
+                            <InputTextArea class="form-control" rows="2" @bind-Value="form.Description" />
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @(isSaving ? "Desant..." : "Afegir agent")
+                        </button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header fw-semibold">Catàleg d'agents (@agents.Count)</div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        @foreach (var agent in agents)
+                        {
+                            <div class="list-group-item px-0 py-2">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <span class="fw-semibold">@agent.Name</span>
+                                        <span class="badge bg-secondary ms-2">@agent.Role</span>
+                                        @if (!string.IsNullOrWhiteSpace(agent.PreferredModel))
+                                        {
+                                            <span class="badge bg-light text-dark border ms-1">@agent.PreferredModel</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(agent.Description))
+                                        {
+                                            <div class="text-muted small mt-1">@agent.Description</div>
+                                        }
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-sm @(agent.IsEnabled ? "btn-outline-success" : "btn-outline-secondary")"
+                                            @onclick="() => ToggleAgentAsync(agent.Id)">
+                                        @(agent.IsEnabled ? "Actiu" : "Desactivat")
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<AgentDefinition> agents = [];
+    private LocalModelProviderStatus? ollamaStatus;
+    private CreateAgentForm form = new();
+    private bool isSaving;
+    private bool isCheckingOllama;
+
+    protected override async Task OnInitializedAsync()
+    {
+        agents = await AgentService.GetAllAsync();
+        await CheckOllamaAsync();
+    }
+
+    private async Task CheckOllamaAsync()
+    {
+        isCheckingOllama = true;
+        try
+        {
+            ollamaStatus = await LocalModelClient.CheckStatusAsync();
+        }
+        finally
+        {
+            isCheckingOllama = false;
+        }
+    }
+
+    private async Task CreateAgentAsync()
+    {
+        isSaving = true;
+        try
+        {
+            await AgentService.CreateAsync(form.Name, form.Role, form.Description, form.PreferredModel);
+            form = new CreateAgentForm();
+            agents = await AgentService.GetAllAsync();
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task ToggleAgentAsync(Guid id)
+    {
+        await AgentService.ToggleEnabledAsync(id);
+        agents = await AgentService.GetAllAsync();
+    }
+
+    private sealed class CreateAgentForm
+    {
+        [Required(ErrorMessage = "El nom és obligatori.")]
+        [MaxLength(100)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "El rol és obligatori.")]
+        [MaxLength(120)]
+        public string Role { get; set; } = string.Empty;
+
+        [MaxLength(100)]
+        public string? PreferredModel { get; set; }
+
+        [MaxLength(500)]
+        public string? Description { get; set; }
+    }
+}
