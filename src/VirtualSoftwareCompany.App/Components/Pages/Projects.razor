@@ -213,7 +213,19 @@
     </div>
 </div>
 
+<SectionInfoToast Title="Projectes i Tasques"
+                  ShortText="Gestiona projectes, crea tasques amb prioritat, assigna agents i segueix l'historial."
+                  Details="@projectsHelpDetails"
+                  GuideUrl="/guide#projects" />
+
 @code {
+    private static readonly IReadOnlyList<string> projectsHelpDetails =
+    [
+        "Selecciona un projecte de la llista per veure'n el detall, les tasques i l'historial propi.",
+        "Cada tasca pot tenir prioritat, estat i un agent actiu assignat.",
+        "Tots els canvis d'estat i assignacions queden registrats a l'historial."
+    ];
+
     private IReadOnlyList<Project> projects = [];
     private IReadOnlyList<ProjectTask> projectTasks = [];
     private IReadOnlyList<ActivityLogEntry> projectActivity = [];

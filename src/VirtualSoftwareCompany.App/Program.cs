@@ -29,6 +29,27 @@ await using (var scope = app.Services.CreateAsyncScope())
     var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>();
     await using var db = await dbFactory.CreateDbContextAsync();
     await db.Database.EnsureCreatedAsync();
+    await db.Database.ExecuteSqlRawAsync("""
+        CREATE TABLE IF NOT EXISTS "ProjectDiscoveries" (
+            "Id" TEXT NOT NULL CONSTRAINT "PK_ProjectDiscoveries" PRIMARY KEY,
+            "Title" TEXT NOT NULL,
+            "Classification" INTEGER NOT NULL,
+            "ProblemStatement" TEXT NOT NULL,
+            "TargetUsers" TEXT NOT NULL,
+            "ExpectedOutcome" TEXT NOT NULL,
+            "DirectObjectives" TEXT NOT NULL,
+            "IndirectObjectives" TEXT NOT NULL,
+            "TechPreferences" TEXT NOT NULL,
+            "ConstraintsAndBudget" TEXT NOT NULL,
+            "RelatedProjectId" TEXT NULL,
+            "GeneratedBrief" TEXT NOT NULL,
+            "Status" INTEGER NOT NULL,
+            "CreatedProjectId" TEXT NULL,
+            "CreatedAtUtc" TEXT NOT NULL,
+            "UpdatedAtUtc" TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS "IX_ProjectDiscoveries_CreatedAtUtc" ON "ProjectDiscoveries" ("CreatedAtUtc");
+        """);
 
     var agentService = scope.ServiceProvider.GetRequiredService<AgentService>();
     await agentService.EnsureSeedDataAsync();

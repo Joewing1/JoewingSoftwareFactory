@@ -7,6 +7,7 @@ Plataforma local-first per gestionar projectes, tasques, agents i proveïdors d'
 - **Dashboard (`/`):** resum de projectes, tasques pendents/en curs, agents actius, estat d'Ollama local i feed d'activitat recent.
 - **Projectes i tasques (`/projects`):** creació i consulta de projectes, canvi d'estat, gestió de tasques amb prioritat, assignació d'agents i historial d'activitat per projecte.
 - **Agents i IA (`/agents`):** catàleg inicial d'agents (amb 5 perfils precarregats), alta de nous agents, activació/desactivació i comprovació passiva de connexió amb Ollama (`http://localhost:11434`).
+- **Guia d'ús (`/guide`) i toasts contextuals:** explicació de cada apartat i ajuda breu ampliable (`SectionInfoToast`) integrada a cada pantalla.
 - **Persistència local:** SQLite amb EF Core (`data/vsc.db`, creat automàticament en arrencar).
 
 ## Stack tecnològic

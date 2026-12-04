@@ -119,7 +119,19 @@
     </div>
 </div>
 
+<SectionInfoToast Title="Agents i IA"
+                  ShortText="Administra el catàleg d'agents especialitzats i comprova la connexió local amb Ollama."
+                  Details="@agentsHelpDetails"
+                  GuideUrl="/guide#agents" />
+
 @code {
+    private static readonly IReadOnlyList<string> agentsHelpDetails =
+    [
+        "Inclou 5 agents precarregats; només els agents en estat 'Actiu' es poden assignar a tasques.",
+        "La comprovació d'Ollama consulta http://localhost:11434/api/tags amb un timeout de 2 segons.",
+        "Pots canviar l'endpoint d'Ollama a appsettings.json (LocalModels:OllamaEndpoint)."
+    ];
+
     private IReadOnlyList<AgentDefinition> agents = [];
     private LocalModelProviderStatus? ollamaStatus;
     private CreateAgentForm form = new();

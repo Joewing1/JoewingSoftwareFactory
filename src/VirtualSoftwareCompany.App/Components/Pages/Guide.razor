@@ -1,0 +1,85 @@
+@page "/guide"
+
+<PageTitle>Guia d'ús — Virtual Software Company</PageTitle>
+
+<div class="container-fluid py-3" style="max-width: 980px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Guia d'ús i funcionament</h1>
+            <p class="text-muted mb-0">Explicació clara de cada apartat de la Virtual Software Company Platform.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" href="/">Tornar al Dashboard</a>
+    </div>
+
+    <div class="alert alert-info mb-4">
+        <strong>Flux recomanat de treball:</strong>
+        1) Comença a <a href="/discovery">Discovery</a> per definir una idea i generar el <em>Project Brief</em> &rarr;
+        2) Aprova'l per crear el projecte i les tasques inicials &rarr;
+        3) Gestiona l'execució i els agents a <a href="/projects">Projectes</a> i <a href="/agents">Agents i IA</a> &rarr;
+        4) Supervisa l'estat global des del <a href="/">Dashboard</a>.
+    </div>
+
+    <div class="card mb-3" id="dashboard">
+        <div class="card-header fw-semibold">1. Dashboard (<code>/</code>)</div>
+        <div class="card-body">
+            <p><strong>Què és:</strong> La vista general en temps real de l'estat de la plataforma.</p>
+            <p class="mb-2"><strong>Com funciona:</strong></p>
+            <ul class="mb-0">
+                <li>Mostra 4 indicadors clau: total de projectes, tasques pendents o en curs, agents actius i estat d'Ollama local.</li>
+                <li>Llista els <strong>Projectes recents</strong> amb el seu stack i estat actual.</li>
+                <li>Mostra l'<strong>Activitat recent</strong> registrada automàticament a la base de dades local (creacions, canvis d'estat, assignacions i descobertes).</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="discovery">
+        <div class="card-header fw-semibold">2. Project Discovery (<code>/discovery</code>)</div>
+        <div class="card-body">
+            <p><strong>Què és:</strong> El mòdul d'anàlisi funcional inicial per madurar una idea abans de començar a programar.</p>
+            <p class="mb-2"><strong>Com funciona:</strong></p>
+            <ul class="mb-0">
+                <li>Omples el formulari adaptatiu (títol, classificació, projecte relacionat si n'hi ha, problema, usuaris objectiu, resultat esperat, objectius directes/indirectes, preferències tècniques i pressupost/restriccions).</li>
+                <li>En desar, es genera automàticament un <strong>Project Brief</strong> estructurat que queda persistent a SQLite.</li>
+                <li>Quan revises el brief i prems <strong>Aprovar i crear Projecte</strong>, el sistema crea el projecte en estat <code>Planned</code> i genera 3 tasques inicials assignades a <em>Functional Analyst</em>, <em>Software Architect</em> i <em>Developer Agent</em>.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="projects">
+        <div class="card-header fw-semibold">3. Projectes i Tasques (<code>/projects</code>)</div>
+        <div class="card-body">
+            <p><strong>Què és:</strong> El centre de gestió operativa de cada projecte i les seves unitats de treball.</p>
+            <p class="mb-2"><strong>Com funciona:</strong></p>
+            <ul class="mb-0">
+                <li>Permet crear projectes directament (nom, stack tecnològic, ruta del workspace local i descripció).</li>
+                <li>En seleccionar un projecte de la llista, pots canviar-ne l'estat (<code>Discovery</code>, <code>Planned</code>, <code>Active</code>, <code>Paused</code>, <code>Completed</code>, <code>Archived</code>).</li>
+                <li>Dins del projecte pots crear tasques amb prioritat (<code>Low</code>, <code>Medium</code>, <code>High</code>, <code>Critical</code>), assignar-hi un agent actiu i actualitzar-ne l'estat.</li>
+                <li>Cada acció queda registrada a l'<strong>Historial del projecte</strong>.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="agents">
+        <div class="card-header fw-semibold">4. Agents i IA (<code>/agents</code>)</div>
+        <div class="card-body">
+            <p><strong>Què és:</strong> El catàleg d'agents especialitzats i el monitor de connexió amb models locals.</p>
+            <p class="mb-2"><strong>Com funciona:</strong></p>
+            <ul class="mb-0">
+                <li>En arrencar per primer cop, el sistema carrega 5 agents base: <em>Director Agent</em>, <em>Functional Analyst</em>, <em>Software Architect</em>, <em>Developer Agent</em> i <em>QA &amp; Security Reviewer</em>.</li>
+                <li>Pots registrar nous agents personalitzats i activar-los o desactivar-los. Només els agents actius apareixen al selector d'assignació de tasques.</li>
+                <li>El bloc d'<strong>Estat d'Ollama</strong> consulta passivament <code>http://localhost:11434/api/tags</code> (amb un timeout breu de 2 s). Si Ollama no està instal·lat o engegat, l'aplicació continua funcionant amb normalitat.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card" id="persistence">
+        <div class="card-header fw-semibold">5. Persistència local i seguretat</div>
+        <div class="card-body">
+            <ul class="mb-0">
+                <li><strong>Base de dades:</strong> Tota la informació es desa en local a <code>src/VirtualSoftwareCompany.App/data/vsc.db</code> (SQLite).</li>
+                <li><strong>Privacitat:</strong> No s'envia cap dada a serveis externs ni s'activen APIs de pagament.</li>
+                <li><strong>Còpia de seguretat:</strong> Fer backup de les dades consisteix simplement a copiar el fitxer <code>vsc.db</code>.</li>
+            </ul>
+        </div>
+    </div>
+</div>

@@ -153,7 +153,19 @@
     </div>
 </div>
 
+<SectionInfoToast Title="Project Discovery"
+                  ShortText="Recull la necessitat inicial i genera un Project Brief abans de crear el projecte."
+                  Details="@discoveryHelpDetails"
+                  GuideUrl="/guide#discovery" />
+
 @code {
+    private static readonly IReadOnlyList<string> discoveryHelpDetails =
+    [
+        "Classifica la iniciativa (projecte nou, millora, integració...) i vincula-la si cal a un projecte existent.",
+        "En prémer 'Generar Project Brief' es desa un resum estructurat a SQLite.",
+        "En prémer 'Aprovar i crear Projecte' es crea el projecte i 3 tasques inicials assignades."
+    ];
+
     private IReadOnlyList<ProjectDiscovery> discoveries = [];
     private IReadOnlyList<Project> existingProjects = [];
     private ProjectDiscovery? selectedDiscovery;

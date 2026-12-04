@@ -11,9 +11,10 @@
   - `Domain/`: `Project`, `ProjectTask`, `ActivityLogEntry`, `AgentDefinition`, `ProjectDiscovery`.
   - `Persistence/`: `AppDbContext`, `ProjectService`, `TaskService`, `ActivityLogService`, `AgentService` (seed inicial de 5 agents), `DiscoveryService` (generació de Project Brief i conversió a projecte + 3 tasques inicials).
   - `Providers/`: `ILocalModelClient` i `OllamaLocalModelClient` per comprovar passivament `http://localhost:11434/api/tags`.
-  - UI Blazor: Dashboard (`/`), Discovery (`/discovery`), Projectes i tasques (`/projects`) i Agents i IA (`/agents`).
+  - UI Blazor: Dashboard (`/`), Discovery (`/discovery`), Projectes i tasques (`/projects`), Agents i IA (`/agents`) i Guia d'ús (`/guide`), amb toasts informatius ampliables (`SectionInfoToast`) a cada apartat operatiu.
 - Verificació:
   - `dotnet test --no-restore`: **15/15 proves passades** (SQLite en memòria + proves de Discovery + client Ollama).
+  - Prova de fum web: rutes `/`, `/discovery`, `/projects`, `/agents` i `/guide` responent HTTP `200`.
   - Prova de fum web: rutes `/`, `/projects` i `/agents` responent HTTP `200`.
 
 ## Què NO està implementat encara (ajornat a Fita 2+)

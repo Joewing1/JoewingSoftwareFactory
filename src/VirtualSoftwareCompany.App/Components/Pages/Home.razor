@@ -138,7 +138,19 @@
     </div>
 </div>
 
+<SectionInfoToast Title="Dashboard"
+                  ShortText="Resum global de projectes, tasques, agents actius i estat d'Ollama en local."
+                  Details="@dashboardHelpDetails"
+                  GuideUrl="/guide#dashboard" />
+
 @code {
+    private static readonly IReadOnlyList<string> dashboardHelpDetails =
+    [
+        "Els comptadors superiors s'actualitzen amb les dades persistides a SQLite (data/vsc.db).",
+        "El bloc d'Activitat recent registra automàticament creacions, canvis d'estat i assignacions.",
+        "Si Ollama no està arrencat, l'app continua operativa sense bloquejos."
+    ];
+
     private IReadOnlyList<Project> projects = [];
     private IReadOnlyList<ProjectTask> tasks = [];
     private IReadOnlyList<ActivityLogEntry> recentActivity = [];
