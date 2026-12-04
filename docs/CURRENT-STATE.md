@@ -1,23 +1,25 @@
 # CURRENT STATE — Virtual Software Company Platform
 
 **Última actualització:** 2026-12-04  
-**Fase actual:** Fita 1 — MVP inicial (`US-04` completada; següent: `US-05` / tancament de Fita 1)
+**Fase actual:** Fita 1 — MVP inicial **COMPLETADA** (`US-01` a `US-05`)
 
 ## Què està implementat i verificat
 
-- Repositori Git local (`main`) connectat a GitHub (`origin`).
-- Documentació base i registre de decisions (`README.md`, `docs/CURRENT-STATE.md`, `docs/NEXT-ACTIONS.md`, `docs/DECISIONS.md`, `docs/HANDOFF.md`).
-- Esquelet `.NET 10` (`VirtualSoftwareCompany.App` + `VirtualSoftwareCompany.Tests`).
-- **Persistència SQLite + EF Core (`US-02`, `US-03`, `US-04`):**
-  - Entitats `Project`, `ProjectTask`, `ActivityLogEntry` i `AgentDefinition` (`Domain/`).
-  - `AppDbContext`, `ProjectService`, `TaskService`, `ActivityLogService` i `AgentService` (`Persistence/`) amb seed inicial de 5 agents i registre automàtic d'activitat a SQLite (`data/vsc.db`).
-  - Contracte `ILocalModelClient` i `OllamaLocalModelClient` (`Providers/`) amb detecció passiva de models locals a `http://localhost:11434/api/tags`.
-  - Dashboard (`/`), Projectes i tasques (`/projects`, amb assignació d'agents) i Agents i IA (`/agents`).
-  - 12 proves unitàries i d'integració amb SQLite en memòria (`ProjectServiceTests.cs`, `TaskAndActivityTests.cs`, `AgentAndProviderTests.cs`) passant.
+- Repositori Git local (`main`) connectat a GitHub (`https://github.com/Joewing1/JoewingSoftwareFactory.git`).
+- Documentació base i continuïtat (`README.md`, `docs/CURRENT-STATE.md`, `docs/NEXT-ACTIONS.md`, `docs/DECISIONS.md`, `docs/HANDOFF.md`).
+- Aplicació `.NET 10` (Blazor Web App + EF Core + SQLite) amb:
+  - `Domain/`: `Project`, `ProjectTask`, `ActivityLogEntry`, `AgentDefinition`.
+  - `Persistence/`: `AppDbContext`, `ProjectService`, `TaskService`, `ActivityLogService`, `AgentService` (amb seed inicial de 5 agents i registre automàtic d'activitat a `data/vsc.db`).
+  - `Providers/`: `ILocalModelClient` i `OllamaLocalModelClient` per comprovar passivament `http://localhost:11434/api/tags`.
+  - UI Blazor: Dashboard (`/`), Projectes i tasques (`/projects`) i Agents i IA (`/agents`).
+- Verificació:
+  - `dotnet test`: **12/12 proves passades** (SQLite en memòria + proves de client Ollama).
+  - Prova de fum web: rutes `/`, `/projects` i `/agents` responent HTTP `200`.
 
-## Què NO està implementat encara (pendent de Fita 1 / fases futures)
+## Què NO està implementat encara (ajornat a Fita 2+)
 
-- `US-05`: Revisió final, proves de fum de l'aplicació en execució i tancament documental de la Fita 1.
-- `US-05`: Proves de domini/persistència i actualització documental.
-- Execució real amb Ollama (Ollama no està instal·lat a l'entorn local actual).
-- Director Agent conversacional complet, Project Ideas Manager, AI Opportunity Watchtower, integració de les 5 skills de seguretat i multiusuari.
+- Execució real de prompts/tasques contra Ollama o LM Studio (requereix instal·lar Ollama i autoritzar proves amb models locals).
+- Director Agent conversacional (entrevista funcional, recerca i planificació assistida).
+- Execució aïllada en Git worktrees.
+- Integració de les 5 skills de seguretat (`security-orchestrator`, `application-security-local-development`, `application-security-testing`, `application-security-production`, `security-watchtower`).
+- `Project Ideas Manager`, `AI Opportunity Watchtower`, multiusuari i integracions externes (`n8n`, `Azure Boards`).

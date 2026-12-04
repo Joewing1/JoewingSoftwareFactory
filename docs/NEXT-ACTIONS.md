@@ -1,11 +1,14 @@
 # NEXT ACTIONS
 
-## Immediat (Fita 1 — MVP)
+## Fita 2 (proposta per a la següent etapa)
 
-1. **`US-05` — Revisió final i documentació de Fita 1:**
-   - Verificació completa (compilació, tests i arrencada local).
-   - Actualització final de `README.md`, `CURRENT-STATE.md` i `HANDOFF.md` per deixar la Fita 1 tancada.
-
-## Pendent de l'usuari
-
-- (Opcional / Fita 2) Facilitar la ruta de les 5 skills de seguretat i instal·lar Ollama si es vol provar inferència local real.
+1. **Integració real amb model local (Ollama):**
+   - Consultar especificacions de hardware (amb autorització de l'usuari) per recomanar un model local lleuger.
+   - Instal·lar Ollama i verificar un model local.
+   - Afegir execució bàsica de prompts des de `ILocalModelClient` (p. ex. `/api/chat` o `/api/generate`) i mostrar la resposta al Dashboard / detall de tasca.
+2. **Revisió de seguretat:**
+   - Revisar i integrar progressivament les 5 skills de seguretat quan l'usuari en faciliti l'accés.
+3. **Migracions EF Core:**
+   - Substituir `EnsureCreatedAsync()` per EF Core Migrations formals abans d'entrar en evolució continuada de dades.
+4. **Director Agent — Fase 1 (Discovery assistit):**
+   - Flux inicial d'entrevista funcional dins de l'app per generar projectes i User Stories estructurades.
