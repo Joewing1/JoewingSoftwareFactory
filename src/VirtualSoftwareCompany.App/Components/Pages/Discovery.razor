@@ -1,0 +1,261 @@
+@page "/discovery"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@inject DiscoveryService DiscoveryService
+@inject ProjectService ProjectService
+
+<PageTitle>Project Discovery — Virtual Software Company</PageTitle>
+
+<div class="container-fluid py-3">
+    <h1 class="h3 mb-1">Project Discovery (Analista funcional)</h1>
+    <p class="text-muted mb-4">Defineix una nova iniciativa, genera el Project Brief i aprova'l per crear el projecte i les tasques inicials.</p>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header fw-semibold">Formulari adaptatiu de descoberta</div>
+                <div class="card-body">
+                    <EditForm Model="form" OnValidSubmit="CreateDiscoveryAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger small" />
+
+                        <div class="mb-3">
+                            <label class="form-label">Nom / Títol de la iniciativa *</label>
+                            <InputText class="form-control" @bind-Value="form.Title" placeholder="Ex: Gestor d'ofertes laborals" />
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Classificació</label>
+                                <InputSelect class="form-select" @bind-Value="form.Classification">
+                                    @foreach (var c in Enum.GetValues<RequestClassification>())
+                                    {
+                                        <option value="@c">@c</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Projecte relacionat (opcional)</label>
+                                <InputSelect class="form-select" @bind-Value="form.RelatedProjectId">
+                                    <option value="">Cap</option>
+                                    @foreach (var p in existingProjects)
+                                    {
+                                        <option value="@p.Id">@p.Name</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Problema o necessitat *</label>
+                            <InputTextArea class="form-control" rows="3" @bind-Value="form.ProblemStatement" placeholder="Quin problema volem resoldre i per què?" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Usuaris i públic objectiu</label>
+                            <InputText class="form-control" @bind-Value="form.TargetUsers" placeholder="Ex: Desenvolupadors junior, ús personal..." />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Resultat esperat</label>
+                            <InputText class="form-control" @bind-Value="form.ExpectedOutcome" placeholder="Què ha de permetre aconseguir?" />
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Objectius directes</label>
+                                <InputText class="form-control" @bind-Value="form.DirectObjectives" placeholder="Ex: Automatitzar seguiment" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Objectius indirectes</label>
+                                <InputText class="form-control" @bind-Value="form.IndirectObjectives" placeholder="Ex: Portafolis, reutilització" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Preferències tècniques</label>
+                                <InputText class="form-control" @bind-Value="form.TechPreferences" placeholder="Ex: .NET, Python, obert..." />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Restriccions / Pressupost</label>
+                                <InputText class="form-control" @bind-Value="form.ConstraintsAndBudget" placeholder="Ex: Local, 0 €/mes" />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @(isSaving ? "Generant brief..." : "Generar Project Brief")
+                        </button>
+                    </EditForm>
+
+                    @if (!string.IsNullOrWhiteSpace(feedbackMessage))
+                    {
+                        <div class="alert alert-success mt-3 mb-0 py-2 small">@feedbackMessage</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Descobertes registrades (@discoveries.Count)</div>
+                <div class="card-body">
+                    @if (discoveries.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Encara no hi ha cap descoberta registrada.</p>
+                    }
+                    else
+                    {
+                        <div class="list-group">
+                            @foreach (var item in discoveries)
+                            {
+                                var isSelected = selectedDiscovery?.Id == item.Id;
+                                <button type="button"
+                                        class="list-group-item list-group-item-action @(isSelected ? "active" : "")"
+                                        @onclick="() => selectedDiscovery = item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-semibold">@item.Title</span>
+                                        <span class="badge @(item.Status == DiscoveryStatus.Approved ? "bg-success" : "bg-secondary")">@item.Status</span>
+                                    </div>
+                                    <small class="@(isSelected ? "text-light" : "text-muted")">@item.Classification</small>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (selectedDiscovery is not null)
+            {
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">Project Brief generat</span>
+                        @if (selectedDiscovery.Status != DiscoveryStatus.Approved)
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-success"
+                                    disabled="@isApproving"
+                                    @onclick="() => ApproveDiscoveryAsync(selectedDiscovery.Id)">
+                                @(isApproving ? "Creant projecte..." : "Aprovar i crear Projecte")
+                            </button>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sm btn-outline-primary" href="/projects">Veure a Projectes</a>
+                        }
+                    </div>
+                    <div class="card-body">
+                        <pre class="bg-light p-3 rounded small mb-0" style="white-space: pre-wrap;">@selectedDiscovery.GeneratedBrief</pre>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<ProjectDiscovery> discoveries = [];
+    private IReadOnlyList<Project> existingProjects = [];
+    private ProjectDiscovery? selectedDiscovery;
+    private DiscoveryForm form = new();
+    private bool isSaving;
+    private bool isApproving;
+    private string? feedbackMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        existingProjects = await ProjectService.GetAllAsync();
+        await LoadDiscoveriesAsync();
+    }
+
+    private async Task LoadDiscoveriesAsync()
+    {
+        discoveries = await DiscoveryService.GetAllAsync();
+        if (selectedDiscovery is not null)
+        {
+            selectedDiscovery = discoveries.FirstOrDefault(d => d.Id == selectedDiscovery.Id);
+        }
+    }
+
+    private async Task CreateDiscoveryAsync()
+    {
+        isSaving = true;
+        feedbackMessage = null;
+        try
+        {
+            var created = await DiscoveryService.CreateAsync(
+                form.Title,
+                form.Classification,
+                form.ProblemStatement,
+                form.TargetUsers,
+                form.ExpectedOutcome,
+                form.DirectObjectives,
+                form.IndirectObjectives,
+                form.TechPreferences,
+                form.ConstraintsAndBudget,
+                form.RelatedProjectId);
+
+            form = new DiscoveryForm();
+            selectedDiscovery = created;
+            await LoadDiscoveriesAsync();
+            feedbackMessage = $"Project Brief \"{created.Title}\" generat.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task ApproveDiscoveryAsync(Guid discoveryId)
+    {
+        isApproving = true;
+        feedbackMessage = null;
+        try
+        {
+            var project = await DiscoveryService.ApproveAndCreateProjectAsync(discoveryId);
+            await LoadDiscoveriesAsync();
+            existingProjects = await ProjectService.GetAllAsync();
+            if (project is not null)
+            {
+                feedbackMessage = $"Projecte \"{project.Name}\" creat amb 3 tasques inicials!";
+            }
+        }
+        finally
+        {
+            isApproving = false;
+        }
+    }
+
+    private sealed class DiscoveryForm
+    {
+        [Required(ErrorMessage = "El títol és obligatori.")]
+        [MaxLength(150)]
+        public string Title { get; set; } = string.Empty;
+
+        public RequestClassification Classification { get; set; } = RequestClassification.NewProject;
+
+        public Guid? RelatedProjectId { get; set; }
+
+        [Required(ErrorMessage = "Cal descriure el problema o necessitat.")]
+        [MaxLength(2000)]
+        public string ProblemStatement { get; set; } = string.Empty;
+
+        [MaxLength(500)]
+        public string? TargetUsers { get; set; }
+
+        [MaxLength(1000)]
+        public string? ExpectedOutcome { get; set; }
+
+        [MaxLength(500)]
+        public string? DirectObjectives { get; set; }
+
+        [MaxLength(500)]
+        public string? IndirectObjectives { get; set; }
+
+        [MaxLength(300)]
+        public string? TechPreferences { get; set; }
+
+        [MaxLength(500)]
+        public string? ConstraintsAndBudget { get; set; }
+    }
+}

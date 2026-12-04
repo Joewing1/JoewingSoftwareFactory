@@ -12,6 +12,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
     public DbSet<ActivityLogEntry> ActivityLogEntries => Set<ActivityLogEntry>();
     public DbSet<AgentDefinition> Agents => Set<AgentDefinition>();
+    public DbSet<ProjectDiscovery> ProjectDiscoveries => Set<ProjectDiscovery>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -60,6 +61,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(a => a.Description).HasMaxLength(500);
             entity.Property(a => a.PreferredModel).HasMaxLength(100);
             entity.HasIndex(a => a.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<ProjectDiscovery>(entity =>
+        {
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.Title).IsRequired().HasMaxLength(150);
+            entity.Property(d => d.ProblemStatement).IsRequired().HasMaxLength(2000);
+            entity.Property(d => d.TargetUsers).HasMaxLength(500);
+            entity.Property(d => d.ExpectedOutcome).HasMaxLength(1000);
+            entity.Property(d => d.DirectObjectives).HasMaxLength(500);
+            entity.Property(d => d.IndirectObjectives).HasMaxLength(500);
+            entity.Property(d => d.TechPreferences).HasMaxLength(300);
+            entity.Property(d => d.ConstraintsAndBudget).HasMaxLength(500);
+            entity.Property(d => d.GeneratedBrief).HasMaxLength(4000);
+            entity.HasIndex(d => d.CreatedAtUtc);
         });
     }
 }

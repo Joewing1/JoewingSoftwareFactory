@@ -14,6 +14,7 @@ builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<ActivityLogService>();
 builder.Services.AddScoped<AgentService>();
+builder.Services.AddScoped<DiscoveryService>();
 builder.Services.AddHttpClient<ILocalModelClient, OllamaLocalModelClient>();
 
 // Add services to the container.

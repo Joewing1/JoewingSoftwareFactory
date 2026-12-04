@@ -1,19 +1,19 @@
 # CURRENT STATE — Virtual Software Company Platform
 
 **Última actualització:** 2026-12-04  
-**Fase actual:** Fita 1 — MVP inicial **COMPLETADA** (`US-01` a `US-05`)
+**Fase actual:** Fita 2 — `US-06` (Project Discovery & Brief Generator) completada
 
 ## Què està implementat i verificat
 
 - Repositori Git local (`main`) connectat a GitHub (`https://github.com/Joewing1/JoewingSoftwareFactory.git`).
 - Documentació base i continuïtat (`README.md`, `docs/CURRENT-STATE.md`, `docs/NEXT-ACTIONS.md`, `docs/DECISIONS.md`, `docs/HANDOFF.md`).
 - Aplicació `.NET 10` (Blazor Web App + EF Core + SQLite) amb:
-  - `Domain/`: `Project`, `ProjectTask`, `ActivityLogEntry`, `AgentDefinition`.
-  - `Persistence/`: `AppDbContext`, `ProjectService`, `TaskService`, `ActivityLogService`, `AgentService` (amb seed inicial de 5 agents i registre automàtic d'activitat a `data/vsc.db`).
+  - `Domain/`: `Project`, `ProjectTask`, `ActivityLogEntry`, `AgentDefinition`, `ProjectDiscovery`.
+  - `Persistence/`: `AppDbContext`, `ProjectService`, `TaskService`, `ActivityLogService`, `AgentService` (seed inicial de 5 agents), `DiscoveryService` (generació de Project Brief i conversió a projecte + 3 tasques inicials).
   - `Providers/`: `ILocalModelClient` i `OllamaLocalModelClient` per comprovar passivament `http://localhost:11434/api/tags`.
-  - UI Blazor: Dashboard (`/`), Projectes i tasques (`/projects`) i Agents i IA (`/agents`).
+  - UI Blazor: Dashboard (`/`), Discovery (`/discovery`), Projectes i tasques (`/projects`) i Agents i IA (`/agents`).
 - Verificació:
-  - `dotnet test`: **12/12 proves passades** (SQLite en memòria + proves de client Ollama).
+  - `dotnet test --no-restore`: **15/15 proves passades** (SQLite en memòria + proves de Discovery + client Ollama).
   - Prova de fum web: rutes `/`, `/projects` i `/agents` responent HTTP `200`.
 
 ## Què NO està implementat encara (ajornat a Fita 2+)
