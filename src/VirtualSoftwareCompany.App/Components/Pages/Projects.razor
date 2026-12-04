@@ -2,43 +2,45 @@
 @rendermode InteractiveServer
 @using System.ComponentModel.DataAnnotations
 @inject ProjectService ProjectService
+@inject TaskService TaskService
+@inject ActivityLogService ActivityLogService
 
 <PageTitle>Projectes — Virtual Software Company</PageTitle>
 
 <div class="container-fluid py-3">
-    <h1 class="h3 mb-3">Projectes</h1>
+    <h1 class="h3 mb-3">Projectes i tasques</h1>
 
     <div class="row g-4">
         <div class="col-lg-5">
             <div class="card">
                 <div class="card-header fw-semibold">Nou projecte</div>
                 <div class="card-body">
-                    <EditForm Model="form" OnValidSubmit="CreateProjectAsync">
+                    <EditForm Model="projectForm" OnValidSubmit="CreateProjectAsync">
                         <DataAnnotationsValidator />
                         <ValidationSummary class="text-danger small" />
 
                         <div class="mb-3">
                             <label class="form-label">Nom *</label>
-                            <InputText class="form-control" @bind-Value="form.Name" placeholder="Ex: CareerCVStudio" />
+                            <InputText class="form-control" @bind-Value="projectForm.Name" placeholder="Ex: CareerCVStudio" />
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">Stack tecnològic</label>
-                            <InputText class="form-control" @bind-Value="form.TechStack" placeholder="Ex: .NET 10, Blazor, SQLite" />
+                            <InputText class="form-control" @bind-Value="projectForm.TechStack" placeholder="Ex: .NET 10, Blazor, SQLite" />
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">Ruta del workspace (opcional)</label>
-                            <InputText class="form-control" @bind-Value="form.WorkspacePath" placeholder="Ex: C:\Development\Project" />
+                            <InputText class="form-control" @bind-Value="projectForm.WorkspacePath" placeholder="Ex: C:\Development\Project" />
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">Descripció / Objectiu</label>
-                            <InputTextArea class="form-control" rows="3" @bind-Value="form.Description" />
+                            <InputTextArea class="form-control" rows="3" @bind-Value="projectForm.Description" />
                         </div>
 
-                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
-                            @(isSaving ? "Desant..." : "Crear projecte")
+                        <button type="submit" class="btn btn-primary" disabled="@isSavingProject">
+                            @(isSavingProject ? "Desant..." : "Crear projecte")
                         </button>
                     </EditForm>
 
@@ -66,7 +68,7 @@
                                 var isSelected = selectedProject?.Id == project.Id;
                                 <button type="button"
                                         class="list-group-item list-group-item-action @(isSelected ? "active" : "")"
-                                        @onclick="() => SelectProject(project)">
+                                        @onclick="() => SelectProjectAsync(project)">
                                     <div class="d-flex w-100 justify-content-between align-items-center">
                                         <span class="fw-semibold">@project.Name</span>
                                         <span class="badge @(isSelected ? "bg-light text-dark" : "bg-secondary")">@project.Status</span>
@@ -84,7 +86,7 @@
 
             @if (selectedProject is not null)
             {
-                <div class="card">
+                <div class="card mb-3">
                     <div class="card-header fw-semibold">Detall del projecte</div>
                     <div class="card-body">
                         <h2 class="h5">@selectedProject.Name</h2>
@@ -102,13 +104,96 @@
                             <label class="form-label mb-0 small fw-semibold">Estat:</label>
                             <select class="form-select form-select-sm w-auto"
                                     value="@selectedProject.Status"
-                                    @onchange="OnStatusChangedAsync">
+                                    @onchange="OnProjectStatusChangedAsync">
                                 @foreach (var status in Enum.GetValues<ProjectStatus>())
                                 {
                                     <option value="@status">@status</option>
                                 }
                             </select>
                         </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header fw-semibold">Tasques del projecte (@projectTasks.Count)</div>
+                    <div class="card-body">
+                        <EditForm Model="taskForm" OnValidSubmit="CreateTaskAsync" class="row g-2 mb-3">
+                            <DataAnnotationsValidator />
+                            <div class="col-md-6">
+                                <InputText class="form-control form-control-sm" @bind-Value="taskForm.Title" placeholder="Títol de la nova tasca *" />
+                            </div>
+                            <div class="col-md-3">
+                                <InputSelect class="form-select form-select-sm" @bind-Value="taskForm.Priority">
+                                    @foreach (var priority in Enum.GetValues<TaskPriority>())
+                                    {
+                                        <option value="@priority">@priority</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-sm btn-outline-primary w-100" disabled="@isSavingTask">
+                                    @(isSavingTask ? "Afegint..." : "Afegir tasca")
+                                </button>
+                            </div>
+                            <div class="col-12">
+                                <InputText class="form-control form-control-sm" @bind-Value="taskForm.Description" placeholder="Descripció breu (opcional)" />
+                            </div>
+                        </EditForm>
+
+                        @if (projectTasks.Count == 0)
+                        {
+                            <p class="text-muted small mb-0">Aquest projecte encara no té tasques.</p>
+                        }
+                        else
+                        {
+                            <div class="list-group list-group-flush">
+                                @foreach (var task in projectTasks)
+                                {
+                                    <div class="list-group-item px-0 py-2">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <div>
+                                                <span class="fw-semibold">@task.Title</span>
+                                                <span class="badge bg-info text-dark ms-2">@task.Priority</span>
+                                                @if (!string.IsNullOrWhiteSpace(task.Description))
+                                                {
+                                                    <div class="text-muted small">@task.Description</div>
+                                                }
+                                            </div>
+                                            <select class="form-select form-select-sm w-auto"
+                                                    value="@task.Status"
+                                                    @onchange="e => OnTaskStatusChangedAsync(task.Id, e)">
+                                                @foreach (var status in Enum.GetValues<ProjectTaskStatus>())
+                                                {
+                                                    <option value="@status">@status</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header fw-semibold">Historial del projecte</div>
+                    <div class="card-body">
+                        @if (projectActivity.Count == 0)
+                        {
+                            <p class="text-muted small mb-0">Sense esdeveniments enregistrats.</p>
+                        }
+                        else
+                        {
+                            <ul class="list-unstyled small mb-0">
+                                @foreach (var entry in projectActivity)
+                                {
+                                    <li class="mb-1">
+                                        <span class="text-muted">@entry.TimestampUtc.ToString("yyyy-MM-dd HH:mm")</span> —
+                                        <strong>@entry.EventType:</strong> @entry.Message
+                                    </li>
+                                }
+                            </ul>
+                        }
                     </div>
                 </div>
             }
@@ -118,9 +203,13 @@
 
 @code {
     private IReadOnlyList<Project> projects = [];
+    private IReadOnlyList<ProjectTask> projectTasks = [];
+    private IReadOnlyList<ActivityLogEntry> projectActivity = [];
     private Project? selectedProject;
-    private CreateProjectForm form = new();
-    private bool isSaving;
+    private CreateProjectForm projectForm = new();
+    private CreateTaskForm taskForm = new();
+    private bool isSavingProject;
+    private bool isSavingTask;
     private string? feedbackMessage;
 
     protected override async Task OnInitializedAsync()
@@ -134,39 +223,54 @@
         if (selectedProject is not null)
         {
             selectedProject = projects.FirstOrDefault(p => p.Id == selectedProject.Id);
+            await LoadSelectedProjectDetailsAsync();
         }
+    }
+
+    private async Task LoadSelectedProjectDetailsAsync()
+    {
+        if (selectedProject is null)
+        {
+            projectTasks = [];
+            projectActivity = [];
+            return;
+        }
+
+        projectTasks = await TaskService.GetByProjectAsync(selectedProject.Id);
+        projectActivity = await ActivityLogService.GetRecentAsync(15, selectedProject.Id);
     }
 
     private async Task CreateProjectAsync()
     {
-        isSaving = true;
+        isSavingProject = true;
         feedbackMessage = null;
         try
         {
             var created = await ProjectService.CreateAsync(
-                form.Name,
-                form.Description,
-                form.TechStack,
-                form.WorkspacePath);
+                projectForm.Name,
+                projectForm.Description,
+                projectForm.TechStack,
+                projectForm.WorkspacePath);
 
-            form = new CreateProjectForm();
-            await LoadProjectsAsync();
+            projectForm = new CreateProjectForm();
             selectedProject = created;
+            await LoadProjectsAsync();
             feedbackMessage = $"Projecte \"{created.Name}\" creat correctament.";
         }
         finally
         {
-            isSaving = false;
+            isSavingProject = false;
         }
     }
 
-    private void SelectProject(Project project)
+    private async Task SelectProjectAsync(Project project)
     {
         selectedProject = project;
         feedbackMessage = null;
+        await LoadSelectedProjectDetailsAsync();
     }
 
-    private async Task OnStatusChangedAsync(ChangeEventArgs args)
+    private async Task OnProjectStatusChangedAsync(ChangeEventArgs args)
     {
         if (selectedProject is null || args.Value is null)
         {
@@ -177,6 +281,45 @@
         {
             await ProjectService.UpdateStatusAsync(selectedProject.Id, newStatus);
             await LoadProjectsAsync();
+        }
+    }
+
+    private async Task CreateTaskAsync()
+    {
+        if (selectedProject is null)
+        {
+            return;
+        }
+
+        isSavingTask = true;
+        try
+        {
+            await TaskService.CreateAsync(
+                selectedProject.Id,
+                taskForm.Title,
+                taskForm.Description,
+                taskForm.Priority);
+
+            taskForm = new CreateTaskForm();
+            await LoadSelectedProjectDetailsAsync();
+        }
+        finally
+        {
+            isSavingTask = false;
+        }
+    }
+
+    private async Task OnTaskStatusChangedAsync(Guid taskId, ChangeEventArgs args)
+    {
+        if (args.Value is null)
+        {
+            return;
+        }
+
+        if (Enum.TryParse<ProjectTaskStatus>(args.Value.ToString(), out var newStatus))
+        {
+            await TaskService.UpdateStatusAsync(taskId, newStatus);
+            await LoadSelectedProjectDetailsAsync();
         }
     }
 
@@ -194,5 +337,17 @@
 
         [MaxLength(500)]
         public string? WorkspacePath { get; set; }
+    }
+
+    private sealed class CreateTaskForm
+    {
+        [Required(ErrorMessage = "El títol de la tasca és obligatori.")]
+        [MaxLength(200)]
+        public string Title { get; set; } = string.Empty;
+
+        [MaxLength(2000)]
+        public string? Description { get; set; }
+
+        public TaskPriority Priority { get; set; } = TaskPriority.Medium;
     }
 }

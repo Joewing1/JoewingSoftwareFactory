@@ -1,6 +1,8 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 @inject ProjectService ProjectService
+@inject TaskService TaskService
+@inject ActivityLogService ActivityLogService
 
 <PageTitle>Dashboard — Virtual Software Company</PageTitle>
 
@@ -10,81 +12,124 @@
             <h1 class="h3 mb-1">Virtual Software Company Platform</h1>
             <p class="text-muted mb-0">Panell inicial de control local (MVP — Fita 1)</p>
         </div>
-        <a class="btn btn-primary" href="/projects">Gestionar projectes</a>
+        <a class="btn btn-primary" href="/projects">Gestionar projectes i tasques</a>
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card">
                 <div class="card-body">
-                    <div class="text-muted small">Total de projectes</div>
+                    <div class="text-muted small">Projectes</div>
                     <div class="fs-2 fw-bold">@projects.Count</div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card">
                 <div class="card-body">
-                    <div class="text-muted small">En descoberta / planificació</div>
-                    <div class="fs-2 fw-bold">@projects.Count(p => p.Status is ProjectStatus.Discovery or ProjectStatus.Planned)</div>
+                    <div class="text-muted small">Projectes actius</div>
+                    <div class="fs-2 fw-bold">@projects.Count(p => p.Status == ProjectStatus.Active)</div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card">
                 <div class="card-body">
-                    <div class="text-muted small">Actius</div>
-                    <div class="fs-2 fw-bold">@projects.Count(p => p.Status == ProjectStatus.Active)</div>
+                    <div class="text-muted small">Tasques totals</div>
+                    <div class="fs-2 fw-bold">@tasks.Count</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-muted small">Tasques pendents / en curs</div>
+                    <div class="fs-2 fw-bold">@tasks.Count(t => t.Status is ProjectTaskStatus.Pending or ProjectTaskStatus.InProgress)</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span class="fw-semibold">Projectes recents</span>
-            <a href="/projects" class="small">Veure tots</a>
-        </div>
-        <div class="card-body">
-            @if (projects.Count == 0)
-            {
-                <p class="text-muted mb-0">Encara no hi ha cap projecte registrat. Crea el primer des de <a href="/projects">Projectes</a>.</p>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Nom</th>
-                                <th>Stack</th>
-                                <th>Estat</th>
-                                <th>Creat (UTC)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var project in projects.Take(5))
-                            {
-                                <tr>
-                                    <td class="fw-semibold">@project.Name</td>
-                                    <td>@(string.IsNullOrWhiteSpace(project.TechStack) ? "-" : project.TechStack)</td>
-                                    <td><span class="badge bg-secondary">@project.Status</span></td>
-                                    <td class="text-muted small">@project.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Projectes recents</span>
+                    <a href="/projects" class="small">Veure tots</a>
                 </div>
-            }
+                <div class="card-body">
+                    @if (projects.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Encara no hi ha cap projecte registrat. Crea el primer des de <a href="/projects">Projectes</a>.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Nom</th>
+                                        <th>Stack</th>
+                                        <th>Estat</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var project in projects.Take(6))
+                                    {
+                                        <tr>
+                                            <td class="fw-semibold">@project.Name</td>
+                                            <td>@(string.IsNullOrWhiteSpace(project.TechStack) ? "-" : project.TechStack)</td>
+                                            <td><span class="badge bg-secondary">@project.Status</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header fw-semibold">Activitat recent</div>
+                <div class="card-body">
+                    @if (recentActivity.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Encara no hi ha activitat registrada.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var entry in recentActivity)
+                            {
+                                <li class="list-group-item px-0 py-2">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <span class="badge bg-light text-dark border me-1">@entry.EventType</span>
+                                            <span class="small">@entry.Message</span>
+                                        </div>
+                                        <span class="text-muted small text-nowrap">@entry.TimestampUtc.ToString("MM-dd HH:mm")</span>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 @code {
     private IReadOnlyList<Project> projects = [];
+    private IReadOnlyList<ProjectTask> tasks = [];
+    private IReadOnlyList<ActivityLogEntry> recentActivity = [];
 
     protected override async Task OnInitializedAsync()
     {
         projects = await ProjectService.GetAllAsync();
+        tasks = await TaskService.GetAllAsync();
+        recentActivity = await ActivityLogService.GetRecentAsync(10);
     }
 }

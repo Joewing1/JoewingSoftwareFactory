@@ -9,6 +9,8 @@ namespace VirtualSoftwareCompany.App.Persistence;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
+    public DbSet<ActivityLogEntry> ActivityLogEntries => Set<ActivityLogEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +24,31 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(p => p.TechStack).HasMaxLength(200);
             entity.Property(p => p.WorkspacePath).HasMaxLength(500);
             entity.HasIndex(p => p.CreatedAtUtc);
+        });
+
+        modelBuilder.Entity<ProjectTask>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Title).IsRequired().HasMaxLength(200);
+            entity.Property(t => t.Description).HasMaxLength(2000);
+            entity.Property(t => t.AssignedAgent).HasMaxLength(100);
+            entity.HasIndex(t => t.ProjectId);
+            entity.HasIndex(t => t.Status);
+
+            entity.HasOne(t => t.Project)
+                .WithMany()
+                .HasForeignKey(t => t.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ActivityLogEntry>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.EventType).IsRequired().HasMaxLength(80);
+            entity.Property(a => a.Message).IsRequired().HasMaxLength(500);
+            entity.Property(a => a.Actor).IsRequired().HasMaxLength(100);
+            entity.HasIndex(a => a.TimestampUtc);
+            entity.HasIndex(a => a.ProjectId);
         });
     }
 }

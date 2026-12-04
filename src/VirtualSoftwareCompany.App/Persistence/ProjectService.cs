@@ -48,6 +48,13 @@ public sealed class ProjectService(IDbContextFactory<AppDbContext> dbFactory)
 
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         db.Projects.Add(project);
+        db.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            ProjectId = project.Id,
+            EventType = "ProjectCreated",
+            Message = $"Projecte \"{project.Name}\" creat.",
+            TimestampUtc = now
+        });
         await db.SaveChangesAsync(cancellationToken);
         return project;
     }
@@ -61,8 +68,16 @@ public sealed class ProjectService(IDbContextFactory<AppDbContext> dbFactory)
             return false;
         }
 
+        var previous = project.Status;
         project.Status = status;
         project.UpdatedAtUtc = DateTime.UtcNow;
+        db.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            ProjectId = project.Id,
+            EventType = "ProjectStatusChanged",
+            Message = $"Projecte \"{project.Name}\": {previous} -> {status}.",
+            TimestampUtc = project.UpdatedAtUtc
+        });
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }
