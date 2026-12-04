@@ -1,0 +1,198 @@
+@page "/projects"
+@rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
+@inject ProjectService ProjectService
+
+<PageTitle>Projectes — Virtual Software Company</PageTitle>
+
+<div class="container-fluid py-3">
+    <h1 class="h3 mb-3">Projectes</h1>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header fw-semibold">Nou projecte</div>
+                <div class="card-body">
+                    <EditForm Model="form" OnValidSubmit="CreateProjectAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger small" />
+
+                        <div class="mb-3">
+                            <label class="form-label">Nom *</label>
+                            <InputText class="form-control" @bind-Value="form.Name" placeholder="Ex: CareerCVStudio" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Stack tecnològic</label>
+                            <InputText class="form-control" @bind-Value="form.TechStack" placeholder="Ex: .NET 10, Blazor, SQLite" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Ruta del workspace (opcional)</label>
+                            <InputText class="form-control" @bind-Value="form.WorkspacePath" placeholder="Ex: C:\Development\Project" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Descripció / Objectiu</label>
+                            <InputTextArea class="form-control" rows="3" @bind-Value="form.Description" />
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @(isSaving ? "Desant..." : "Crear projecte")
+                        </button>
+                    </EditForm>
+
+                    @if (!string.IsNullOrWhiteSpace(feedbackMessage))
+                    {
+                        <div class="alert alert-success mt-3 mb-0 py-2 small">@feedbackMessage</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Llistat de projectes (@projects.Count)</div>
+                <div class="card-body">
+                    @if (projects.Count == 0)
+                    {
+                        <p class="text-muted mb-0">No hi ha projectes encara.</p>
+                    }
+                    else
+                    {
+                        <div class="list-group">
+                            @foreach (var project in projects)
+                            {
+                                var isSelected = selectedProject?.Id == project.Id;
+                                <button type="button"
+                                        class="list-group-item list-group-item-action @(isSelected ? "active" : "")"
+                                        @onclick="() => SelectProject(project)">
+                                    <div class="d-flex w-100 justify-content-between align-items-center">
+                                        <span class="fw-semibold">@project.Name</span>
+                                        <span class="badge @(isSelected ? "bg-light text-dark" : "bg-secondary")">@project.Status</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(project.TechStack))
+                                    {
+                                        <small class="@(isSelected ? "text-light" : "text-muted")">@project.TechStack</small>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (selectedProject is not null)
+            {
+                <div class="card">
+                    <div class="card-header fw-semibold">Detall del projecte</div>
+                    <div class="card-body">
+                        <h2 class="h5">@selectedProject.Name</h2>
+                        <p class="mb-2">@(string.IsNullOrWhiteSpace(selectedProject.Description) ? "Sense descripció." : selectedProject.Description)</p>
+                        <dl class="row small mb-3">
+                            <dt class="col-sm-4">Stack</dt>
+                            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(selectedProject.TechStack) ? "-" : selectedProject.TechStack)</dd>
+                            <dt class="col-sm-4">Workspace</dt>
+                            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(selectedProject.WorkspacePath) ? "-" : selectedProject.WorkspacePath)</dd>
+                            <dt class="col-sm-4">Creat (UTC)</dt>
+                            <dd class="col-sm-8">@selectedProject.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                        </dl>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <label class="form-label mb-0 small fw-semibold">Estat:</label>
+                            <select class="form-select form-select-sm w-auto"
+                                    value="@selectedProject.Status"
+                                    @onchange="OnStatusChangedAsync">
+                                @foreach (var status in Enum.GetValues<ProjectStatus>())
+                                {
+                                    <option value="@status">@status</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<Project> projects = [];
+    private Project? selectedProject;
+    private CreateProjectForm form = new();
+    private bool isSaving;
+    private string? feedbackMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjectsAsync();
+    }
+
+    private async Task LoadProjectsAsync()
+    {
+        projects = await ProjectService.GetAllAsync();
+        if (selectedProject is not null)
+        {
+            selectedProject = projects.FirstOrDefault(p => p.Id == selectedProject.Id);
+        }
+    }
+
+    private async Task CreateProjectAsync()
+    {
+        isSaving = true;
+        feedbackMessage = null;
+        try
+        {
+            var created = await ProjectService.CreateAsync(
+                form.Name,
+                form.Description,
+                form.TechStack,
+                form.WorkspacePath);
+
+            form = new CreateProjectForm();
+            await LoadProjectsAsync();
+            selectedProject = created;
+            feedbackMessage = $"Projecte \"{created.Name}\" creat correctament.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void SelectProject(Project project)
+    {
+        selectedProject = project;
+        feedbackMessage = null;
+    }
+
+    private async Task OnStatusChangedAsync(ChangeEventArgs args)
+    {
+        if (selectedProject is null || args.Value is null)
+        {
+            return;
+        }
+
+        if (Enum.TryParse<ProjectStatus>(args.Value.ToString(), out var newStatus))
+        {
+            await ProjectService.UpdateStatusAsync(selectedProject.Id, newStatus);
+            await LoadProjectsAsync();
+        }
+    }
+
+    private sealed class CreateProjectForm
+    {
+        [Required(ErrorMessage = "El nom del projecte és obligatori.")]
+        [MaxLength(120)]
+        public string Name { get; set; } = string.Empty;
+
+        [MaxLength(2000)]
+        public string? Description { get; set; }
+
+        [MaxLength(200)]
+        public string? TechStack { get; set; }
+
+        [MaxLength(500)]
+        public string? WorkspacePath { get; set; }
+    }
+}
